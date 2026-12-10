@@ -1,15 +1,15 @@
 {
   "files": {
-    "main.css": "/ImageBox/static/css/main.17494a1c.css",
-    "main.js": "/ImageBox/static/js/main.bd763886.js",
-    "static/js/47.4e504b59.chunk.js": "/ImageBox/static/js/47.4e504b59.chunk.js",
+    "main.css": "/ImageBox/static/css/main.019b68aa.css",
+    "main.js": "/ImageBox/static/js/main.291835db.js",
+    "static/js/47.4595ae56.chunk.js": "/ImageBox/static/js/47.4595ae56.chunk.js",
     "index.html": "/ImageBox/index.html",
-    "main.17494a1c.css.map": "/ImageBox/static/css/main.17494a1c.css.map",
-    "main.bd763886.js.map": "/ImageBox/static/js/main.bd763886.js.map",
-    "47.4e504b59.chunk.js.map": "/ImageBox/static/js/47.4e504b59.chunk.js.map"
+    "main.019b68aa.css.map": "/ImageBox/static/css/main.019b68aa.css.map",
+    "main.291835db.js.map": "/ImageBox/static/js/main.291835db.js.map",
+    "47.4595ae56.chunk.js.map": "/ImageBox/static/js/47.4595ae56.chunk.js.map"
   },
   "entrypoints": [
-    "static/css/main.17494a1c.css",
-    "static/js/main.bd763886.js"
+    "static/css/main.019b68aa.css",
+    "static/js/main.291835db.js"
   ]
 }
