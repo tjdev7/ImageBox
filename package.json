@@ -1,6 +1,6 @@
 {
   "name": "imagebox",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "description": "Image searcher app created in React. Search and browse high-quality images.",
   "main": "index.js",
   "homepage": "https://tjdev7.github.io/ImageBox/",
