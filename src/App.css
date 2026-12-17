@@ -18,20 +18,20 @@ body {
 
 .appTitle {
     color: #ffffff;
-    font-size: 7rem;
+    font-size: 10.4rem;
     margin: 0.7rem;
-    font-family: 'Press Start 2P', cursive;
+    font-family: 'Helvetica';
     justify-content: center;
-    -webkit-text-stroke-width: 3px;
+    /* -webkit-text-stroke-width: 3px; */
     -webkit-text-stroke-color: black;
 }
 
 
 .AppSubtitle {
     color: #ffffff;
-    font-size: 3em;
+    font-size: 2.6em;
     justify-content: center;
-    -webkit-text-stroke-width: 1.5px;
+    /* -webkit-text-stroke-width: 1.5px; */
     -webkit-text-stroke-color: black;
     font-family: 'Helvetica';
 }
@@ -43,9 +43,9 @@ body {
 */
 
 .SearchBar {
-    margin: auto;
+    margin: 1.1rem;
     width: 80%;
-    padding: 3rem;
+    padding: 3.5rem;
     height: 2.5rem;
     font-size: 3.5rem;
     box-shadow: 0px 5px 25px rgba(129, 129, 129, 0.2);
@@ -62,7 +62,6 @@ body {
 }
 
 img {
-    /* flex-direction: column; */
     border-radius: 5%;
     border: 0.0001px solid #242424;
 }
@@ -80,15 +79,43 @@ img {
     color: #42a181;
 }
 
-.ImgStyle {
+/* .ImgStyle {
     width: 75%;
     height: 75%;
 
-}
+} */
 
 ul,
 li {
     list-style-type: none;
+}
+
+.image-grid a {
+  display: block;
+  height: 100%;
+}
+
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  padding: 24px;
+  align-items: stretch; /* removes the staggered vertical centering */
+}
+
+.image-grid img {
+  width: 100%;
+  height: 240px;        /* every image gets the exact same height */
+  object-fit: cover;    /* crops instead of stretching */
+  object-position: center;
+  display: block;
+  border-radius: 12px;
+  cursor: pointer; /* optional: signals clickability */
+}
+
+.image-grid a:hover img {
+  opacity: 0.9;
+  transition: opacity 0.15s ease;
 }
 
 @media screen and (max-width: 600px) {

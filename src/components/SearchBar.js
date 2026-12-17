@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
-import InfiniteScroll from 'react-infinite-scroller';
+import React, { useState, useEffect, useRef } from 'react';
 import { useDebounce } from '../hooks/useDebounce';
-import { searchImages } from '../services/PexelsApi';
+import { searchImages } from '../services/metApi';
 import { DEBOUNCE_DELAY, DEFAULT_SEARCH } from '../constants';
 
 function SearchBar() {
@@ -13,8 +12,12 @@ function SearchBar() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  const isFetchingRef = useRef(false);
+  const sentinelRef = useRef(null);
+
   const debouncedInput = useDebounce(inputValue, DEBOUNCE_DELAY);
 
+  // Debounced input -> active search term
   useEffect(() => {
     const trimmed = debouncedInput.trim();
     if (trimmed && trimmed !== searchTerm) {
@@ -26,26 +29,25 @@ function SearchBar() {
     }
   }, [debouncedInput, searchTerm]);
 
+  // Fetch whenever searchTerm or page changes
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
+    isFetchingRef.current = true;
 
     (async () => {
       setIsLoading(true);
       setError(null);
+
       try {
         const result = await searchImages(searchTerm, page, {
           signal: controller.signal,
         });
         if (cancelled) return;
 
-        // --- FIXED: Pexels uses `photos`, not `results` ---
         const results = result.photos || [];
         setData(prev => (page === 1 ? results : [...prev, ...results]));
-        
-        // --- FIXED: Pexels uses `next_page`, not `total_pages` ---
         setHasMore(Boolean(result.next_page));
-        
       } catch (err) {
         if (cancelled) return;
         if (err.name === 'CanceledError' || err.name === 'AbortError') return;
@@ -53,7 +55,10 @@ function SearchBar() {
         setError('Failed to load images. Please check your connection and try again.');
         setHasMore(false);
       } finally {
-        if (!cancelled) setIsLoading(false);
+        if (!cancelled) {
+          setIsLoading(false);
+          isFetchingRef.current = false;
+        }
       }
     })();
 
@@ -62,6 +67,28 @@ function SearchBar() {
       controller.abort();
     };
   }, [searchTerm, page]);
+
+  // Native infinite scroll
+  useEffect(() => {
+    const node = sentinelRef.current;
+    if (!node || !hasMore || isLoading || error) return;
+
+    const observer = new IntersectionObserver(
+      entries => {
+        if (
+          entries[0].isIntersecting &&
+          hasMore &&
+          !isFetchingRef.current
+        ) {
+          setPage(p => p + 1);
+        }
+      },
+      { rootMargin: '300px' }
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, isLoading, error, data.length]);
 
   const handleKeyDown = e => {
     if (e.key === 'Enter') {
@@ -76,16 +103,13 @@ function SearchBar() {
     }
   };
 
-  const loadMore = () => {
-    if (!isLoading && hasMore) setPage(p => p + 1);
-  };
-
   const showInitialLoader = isLoading && data.length === 0;
 
   return (
     <div className="search-bar">
       <div className="search-container">
         <input
+          className="SearchBar input"
           type="search"
           value={inputValue}
           onChange={e => setInputValue(e.target.value)}
@@ -95,6 +119,8 @@ function SearchBar() {
           autoComplete="off"
         />
       </div>
+
+
 
       {showInitialLoader && (
         <div className="loading" role="status" aria-live="polite">
@@ -109,27 +135,35 @@ function SearchBar() {
       )}
 
       {!error && data.length > 0 && (
-        <InfiniteScroll
-          pageStart={0}
-          loadMore={loadMore}
-          hasMore={hasMore}
-          loader={
-            <div className="loading" key="loader" role="status">
-              Loading…
-            </div>
-          }
-        >
+        <div className="image-grid">
           {data.map(image => (
-            <img
+            <a
               key={image.id}
-              // --- FIXED: Pexels uses `src.medium` instead of `urls.small` ---
-              src={image.src.medium} 
-              // --- FIXED: Pexels uses `alt` instead of `alt_description` ---
-              alt={image.alt || 'Pexels photo'} 
-              loading="lazy"
-            />
+              href={image.src.original}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <img
+                src={image.src.medium}
+                alt={image.alt || 'Image'}
+                loading="lazy"
+              />
+            </a>
           ))}
-        </InfiniteScroll>
+          {hasMore && (
+            <div
+              ref={sentinelRef}
+              style={{ gridColumn: '1 / -1', height: 1 }}
+              aria-hidden="true"
+            />
+          )}
+        </div>
+      )}
+
+      {isLoading && data.length > 0 && (
+        <div className="loading" role="status" aria-live="polite">
+          Loading more…
+        </div>
       )}
 
       {!error && !isLoading && data.length === 0 && searchTerm && (

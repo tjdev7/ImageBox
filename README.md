@@ -1,6 +1,6 @@
 # 📷 ImageBox
 
-An image search engine web app built with React — search and browse high-quality images from Unsplash.
+A responsive image search engine built with React and Express — search and browse high-resolution public-domain and Creative Commons images from Wikimedia Commons.
 
 [![React](https://img.shields.io/badge/React-18.2-61DAFB?logo=react)](https://reactjs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
@@ -12,7 +12,9 @@ An image search engine web app built with React — search and browse high-quali
 
 ## 📖 Overview
 
-ImageBox is a responsive image search engine that lets users discover and browse high-quality photos from Pexels's vast image library. Built with React and styled for a clean, modern experience, it's fully responsive across desktops, tablets, and smartphones.
+ImageBox is a full-stack image search application that lets users discover and browse high-resolution media from the Wikimedia Commons API. The React frontend communicates through a lightweight Express backend proxy that fetches, normalizes, and paginates results—keeping the client decoupled from third-party API quirks and requiring **no API keys**.
+
+Images are displayed in a uniform CSS Grid, lazy-loaded as you scroll. And open at full resolution in a new tab when clicked.
 
 ![App Screenshot](./public/img/Imagebox_GIF_example.gif)
 
@@ -20,13 +22,14 @@ ImageBox is a responsive image search engine that lets users discover and browse
 
 ## ✨ Features
 
-- 🔍 **Instant Image Search** — Search millions of high-resolution photos
-- 📱 **Fully Responsive** — Optimized for desktop, tablet, and mobile
-- ♾️ **Infinite Scroll** — Load more images as you scroll
-- 🎨 **Clean UI** — Minimalist design with focus on the images
-- 📦 **Progressive Web App (PWA)** — Installable and works offline
-- ⚡ **Performance Optimized** — Lazy loading and debounced search
-- 🔒 **Secure API Integration** — Backend proxy protects your API keys
+- 🔍 **Debounced Image Search** — 500ms debounce prevents request spam while typing
+- ♾️ **Native Infinite Scroll** — Uses `IntersectionObserver` (no third-party scroll library)
+- 🖼️ **Uniform Image Grid** — Fixed-dimension cards via CSS Grid + `object-fit: cover`
+- 🔗 **Full-Resolution Viewer** — Click any image to open the original file in a new tab
+- ⚡ **Abortable Requests** — Cancels stale in-flight fetches via `AbortController`
+- 🛡️ **Error Boundary & States** — Dedicated loading, empty, and error UI with a React `ErrorBoundary`
+- 🔌 **Keyless Backend Proxy** — Express server normalizes Wikimedia Commons responses
+- 📱 **Responsive & PWA-Ready** — Manifest and offline fallback scaffolding included
 
 ---
 
@@ -35,12 +38,12 @@ ImageBox is a responsive image search engine that lets users discover and browse
 | Technology | Purpose |
 |------------|---------|
 | [React 18](https://reactjs.org/) | Frontend UI framework |
-| [Pexels API](https://www.pexels.com/api/) | Image source |
-| [Axios](https://axios-http.com/) | HTTP client |
+| [Wikimedia Commons API](https://commons.wikimedia.org/w/api.php) | Keyless image source |
+| [Express](https://expressjs.com/) | Backend API proxy |
+| [Axios](https://axios-http.com/) | HTTP client (frontend & backend) |
+| [Prop Types](https://www.npmjs.com/package/prop-types) | Runtime prop validation |
 | [Prettier](https://prettier.io/) + [ESLint](https://eslint.org/) | Code formatting & linting |
-| [Cypress](https://www.cypress.io/) + [Jest](https://jestjs.io/) | Testing |
-| [Travis CI](https://travis-ci.org/) + [CircleCI](https://circleci.com/) | Continuous Integration |
-| [Workbox](https://developers.google.com/web/tools/workbox) | PWA service worker |
+| [Jest](https://jestjs.io/) + [Cypress](https://www.cypress.io/) | Unit and end-to-end testing |
 
 ---
 
@@ -50,7 +53,7 @@ ImageBox is a responsive image search engine that lets users discover and browse
 
 - **Node.js** (v16 or later)
 - **npm** or **yarn**
-- An **Pexels API key** — [sign up here](https://www.pexels.com/api/)
+- **No API key required** — Wikimedia Commons is open and free to use.
 
 ### Installation
 
@@ -69,87 +72,95 @@ ImageBox is a responsive image search engine that lets users discover and browse
    yarn install
    ```
 
-3. **Set up your API key**
-
-   > ⚠️ **Important:** For security, never hardcode your API key in the frontend. This project uses a backend proxy.
-
-   Create a `.env` file in the root directory:
-
-   ```env
-   REACT_APP_API_URL=http://localhost:5000/api
-   ```
-
-   Then set up the backend proxy (see [Backend Setup](#backend-setup) below).
-
-4. **Start the development server**
-
-   ```bash
-   npm start
-   # or
-   yarn start
-   ```
-
-   The app will open at [http://localhost:3000](http://localhost:3000).
-
----
-
-### Backend Setup
-
-To keep your Pexels API key secure, this project uses a lightweight Express proxy.
-
-1. **Create `server.js` in the project root:**
-
-   ```javascript
-   const express = require('express');
-   const axios = require('axios');
-   const cors = require('cors');
-   require('dotenv').config();
-
-   const app = express();
-   app.use(cors());
-   app.use(express.json());
-
-   app.get('/api/search', async (req, res) => {
-     const { query, page = 1 } = req.query;
-     try {
-       const response = await axios.get('https://api.pexels.com/search/photos', {
-         params: { query, page, per_page: 20 },
-         headers: { Authorization: `Client-ID ${process.env.UNSPLASH_ACCESS_KEY}` }
-       });
-       res.json(response.data);
-     } catch (error) {
-       res.status(error.response?.status || 500).json({ error: error.message });
-     }
-   });
-
-   const PORT = process.env.PORT || 5000;
-   app.listen(PORT, () => console.log(`Proxy running on port ${PORT}`));
-   ```
-
-2. **Add your API key to `.env`:**
-
-   ```env
-   PEXELS_SECRET_KEY=your_pexels_api_key_here
-   ```
-
-3. **Start the proxy server:**
+3. **Start the backend proxy (Terminal 1)**
 
    ```bash
    node server.js
    ```
 
-   Now your React app can securely call the Unsplash API through the proxy.
+   The proxy starts on **`http://localhost:5001`** by default (port `5001` avoids the macOS AirPlay Receiver conflict on port `5000`).
+
+4. **Start the React development server (Terminal 2)**
+
+   ```bash
+   npm start
+   ```
+
+   Open [http://localhost:3000/ImageBox](http://localhost:3000/ImageBox) in your browser.
+
+> **Port configuration:** Make sure `PORT` in `server.js` matches `"proxy"` in `package.json` (both set to `5001`).
 
 ---
 
-## 🧪 Testing
+## 🔄 How the Proxy Works
+
+1. React calls `GET /api/search?query=<term>&page=<n>` via the CRA dev proxy.
+2. `server.js` queries Wikimedia Commons (`action=query`, `generator=search`, `gsrnamespace=6`, `filetype:bitmap`).
+3. The proxy extracts `imageinfo` thumbnails and original URLs and normalizes the response to:
+
+   ```json
+   {
+     "photos": [
+       {
+         "id": 12345,
+         "src": {
+           "medium": "https://upload.wikimedia.org/...",
+           "original": "https://upload.wikimedia.org/..."
+         },
+         "alt": "Claude Monet - Impression, Sunrise.jpg"
+       }
+     ],
+     "total_results": 20,
+     "next_page": 2
+   }
+   ```
+
+4. `SearchBar.js` renders `photos` and uses `next_page` to determine whether infinite scroll should request more results.
+
+---
+
+## 🎨 Layout & Styling Notes
+
+Uniform image sizing is handled in CSS:
+
+```css
+.image-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 16px;
+  padding: 24px;
+  align-items: stretch;
+}
+
+.image-grid a {
+  display: block;
+  height: 100%;
+}
+
+.image-grid img {
+  width: 100%;
+  height: 240px;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  border-radius: 12px;
+  cursor: pointer;
+}
+```
+
+---
+
+## 🧪 Scripts & Testing
 
 | Command | Description |
 |---------|-------------|
-| `npm run linterclean` | Run Prettier formatting on all JS, CSS, and HTML files |
+| `npm start` | Start React development server on port 3000 |
+| `node server.js` | Start Express Wikimedia proxy on port 5001 |
+| `npm run build` | Create a production build |
+| `npm test` | Run React Testing Library tests |
 | `npm run jesttests` | Run Jest unit tests |
-| `npm run test` | Run React Testing Library tests |
-| `npm run litereport` | Run local Lighthouse performance audits |
+| `npm run linterclean` | Format JS, CSS, and HTML with Prettier |
+| `npm run deploy` | Build and deploy to GitHub Pages |
 
 ---
 
@@ -158,23 +169,25 @@ To keep your Pexels API key secure, this project uses a lightweight Express prox
 ```text
 ImageBox/
 ├── public/
-│   ├── img/              # App logo and screenshots
-│   └── index.html
+│   ├── img/                  # App logo and demo assets
+│   ├── index.html
+│   ├── manifest.json         # PWA manifest
+│   └── offline.html          # Offline fallback
 ├── src/
-│   ├── components/       # Reusable React components
-│   ├── hooks/            # Custom React hooks (debounce, etc.)
-│   ├── services/         # API service layer
-│   ├── constants/        # App-wide constants
-│   ├── pwaFiles/         # PWA and service worker configuration
-│   ├── tests/            # Test files
-│   ├── App.js            # Main app component
-│   ├── App.css           # Global styles
-│   └── index.js          # Entry point
-├── .circleci/            # CircleCI configuration
-├── cypress/              # End-to-end tests
-├── docs/                 # Documentation
-├── server.js             # Backend API proxy
-├── package.json
+│   ├── components/
+│   │   ├── ErrorBoundary.js  # Catches runtime errors, fallback UI
+│   │   └── SearchBar.js      # Search input, debounce, infinite scroll, grid
+│   ├── constants/
+│   │   └── index.js          # DEFAULT_SEARCH, DEBOUNCE_DELAY
+│   ├── hooks/
+│   │   └── useDebounce.js    # Debounce hook (500ms)
+│   ├── services/
+│   │   └── metApi.js         # Frontend service calling /api/search
+│   ├── App.js                # Root component wrapped with ErrorBoundary
+│   ├── App.css               # Global styles and image grid rules
+│   └── index.js              # React entry point
+├── server.js                 # Express proxy for Wikimedia Commons API
+├── package.json              # Dependencies, proxy (5001), browserslist
 └── README.md
 ```
 
@@ -182,26 +195,28 @@ ImageBox/
 
 ## 🗺️ Roadmap
 
-- [ ] Add a preloader SVG animation
-- [ ] Improve responsive behavior for all UI elements
-- [ ] Add a 404 / "no results found" page
-- [ ] Expand API rate limit from 50 to 5,000 requests per hour
-- [ ] Add image modal with download options
-- [ ] Implement dark/light theme toggle
+- [ ] Add image modal with metadata and direct download link
+- [ ] Surface Wikimedia license/attribution from `extmetadata`
+- [x] Fix `/site.webmanifest` path vs. `manifest.json` in production builds
+- [ ] Add dark/light theme toggle with `localStorage` persistence
+- [ ] Expand Jest and Cypress test coverage
+- [ ] Cache recent API responses in the service worker for offline search
+
+---
+
+## ⚠️ Licensing Note
+
+Wikimedia Commons hosts media under a mix of licenses (public domain, CC0, CC-BY, CC-BY-SA). For a portfolio or personal project, images can be browsed freely, but if you deploy publicly or redistribute, you should surface the attribution metadata returned by the API.
 
 ---
 
 ## 🤝 Contributing
-
-Contributions are welcome! Here's how you can help:
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Commit your changes (`git commit -m 'Add amazing feature'`)
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
-
-Please make sure to run the linter and tests before submitting.
 
 ---
 
@@ -213,16 +228,16 @@ This project is licensed under the MIT License — see the [LICENSE](LICENSE) fi
 
 ## 🙏 Acknowledgments
 
-- [Pexals](https://pexels.com/) for providing the incredible image API
-- [Create React App](https://create-react-app.dev/) for the bootstrap
+- [Wikimedia Commons](https://commons.wikimedia.org/) for the open media API
+- [Create React App](https://create-react-app.dev/) for the build tooling
 - All open-source libraries that made this project possible
 
 ---
 
 ## 📬 Contact
 
-**Author:** Tjdev7
-**Project Link:** [github.com/tjdev7/ImageBox](https://github.com/tjdev7/ImageBox)
+**Author:** Tjdev7  
+**Project Link:** [github.com/tjdev7/ImageBox](https://github.com/tjdev7/ImageBox)  
 **Issues:** [Report a bug](https://github.com/tjdev7/ImageBox/issues)
 
 ---
