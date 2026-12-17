@@ -1,102 +1,142 @@
-import React, { useEffect, useState } from 'react';
-import '../App.css';
-
-import axios from 'axios';
-import InfiniteScroll from 'react-infinite-scroll-component';
+import React, { useState, useEffect } from 'react';
+import InfiniteScroll from 'react-infinite-scroller';
+import { useDebounce } from '../hooks/useDebounce';
+import { searchImages } from '../services/PexelsApi';
+import { DEBOUNCE_DELAY, DEFAULT_SEARCH } from '../constants';
 
 function SearchBar() {
-    const [data, setData] = useState([])
-    const [search, setSearch] = useState('Orange')
-    const [page, setPage] = useState(1)
-    const [hasMore, setHasMore] = useState(true)
+  const [data, setData] = useState([]);
+  const [inputValue, setInputValue] = useState(DEFAULT_SEARCH);
+  const [searchTerm, setSearchTerm] = useState(DEFAULT_SEARCH);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
 
-    const APIkey = ''
-    const fetchUrl = `https://api.unsplash.com/search/photos?client_id=${APIkey}&query=${search}&page=${page}`
+  const debouncedInput = useDebounce(inputValue, DEBOUNCE_DELAY);
 
-    const fetchImg = () => {
-        axios
-            .get(fetchUrl, {
-                headers: {},
-            })
-            .then((response) => {
-                setData([...data, ...response.data.results])
-            })
-            .catch((error) => {
-                console.log(error)
-            })
-        setPage(page + 1)
+  useEffect(() => {
+    const trimmed = debouncedInput.trim();
+    if (trimmed && trimmed !== searchTerm) {
+      setSearchTerm(trimmed);
+      setData([]);
+      setPage(1);
+      setHasMore(true);
+      setError(null);
     }
+  }, [debouncedInput, searchTerm]);
 
-    useEffect(() => {
-        fetchImg()
-    }, [search])
+  useEffect(() => {
+    const controller = new AbortController();
+    let cancelled = false;
 
-    const searchImages = (e) => {
-        if (e.keyCode === 13) {
-            setSearch(e.target.value)
-            setData([])
-            setHasMore([])
-        }
+    (async () => {
+      setIsLoading(true);
+      setError(null);
+      try {
+        const result = await searchImages(searchTerm, page, {
+          signal: controller.signal,
+        });
+        if (cancelled) return;
+
+        // --- FIXED: Pexels uses `photos`, not `results` ---
+        const results = result.photos || [];
+        setData(prev => (page === 1 ? results : [...prev, ...results]));
+        
+        // --- FIXED: Pexels uses `next_page`, not `total_pages` ---
+        setHasMore(Boolean(result.next_page));
+        
+      } catch (err) {
+        if (cancelled) return;
+        if (err.name === 'CanceledError' || err.name === 'AbortError') return;
+        console.error('Search failed:', err);
+        setError('Failed to load images. Please check your connection and try again.');
+        setHasMore(false);
+      } finally {
+        if (!cancelled) setIsLoading(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [searchTerm, page]);
+
+  const handleKeyDown = e => {
+    if (e.key === 'Enter') {
+      const trimmed = inputValue.trim();
+      if (trimmed && trimmed !== searchTerm) {
+        setSearchTerm(trimmed);
+        setData([]);
+        setPage(1);
+        setHasMore(true);
+        setError(null);
+      }
     }
+  };
 
-    return (
-        <>
-            <div className="App ">
-                <div>
-                    <br />
-                    <input
-                        type="text"
-                        placeholder="Search for a picture here..."
-                        className="SearchBar input"
-                        onKeyDown={(e) => searchImages(e)}
-                    />
-                </div>
-                <InfiniteScroll
-                    dataLength={data.length}
-                    next={fetchImg}
-                    hasMore={hasMore}
-                    loader={<h2>Please wait</h2>}
-                    endMessage={
-                        <p style={{ textAlign: 'center' }}>
-                            <b>Nothing else to show</b>
-                        </p>
-                    }
-                >
-                    <div className="SearchResult ">
-                        {data.map((data, key) => (
-                            <div className="container" key={key}>
-                                {' '}
-                                <a href={data.urls.full}>
-                                    <img
-                                        src={data.urls.small}
-                                        className="ImgStyle"
-                                        alt={data.urls.alt_description}
-                                    />
-                                </a>{' '}
-                                <h2 className="SourceStyle">
-                                    Photo by
-                                    <span className="srsStyle">
-                                        {' '}
-                                        <a href={data.user.links.html}>
-                                            {data.user.name}
-                                        </a>{' '}
-                                    </span>
-                                    | via
-                                    <span className="srsStyle">
-                                        {' '}
-                                        <a href={data.links.html}>
-                                            Unsplash
-                                        </a>{' '}
-                                    </span>
-                                </h2>
-                                <hr/>
-                            </div>
-                        ))}
-                    </div>
-                </InfiniteScroll>
+  const loadMore = () => {
+    if (!isLoading && hasMore) setPage(p => p + 1);
+  };
+
+  const showInitialLoader = isLoading && data.length === 0;
+
+  return (
+    <div className="search-bar">
+      <div className="search-container">
+        <input
+          type="search"
+          value={inputValue}
+          onChange={e => setInputValue(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Search high-resolution images…"
+          aria-label="Search images"
+          autoComplete="off"
+        />
+      </div>
+
+      {showInitialLoader && (
+        <div className="loading" role="status" aria-live="polite">
+          Loading…
+        </div>
+      )}
+
+      {error && (
+        <div className="error-banner" role="alert">
+          {error}
+        </div>
+      )}
+
+      {!error && data.length > 0 && (
+        <InfiniteScroll
+          pageStart={0}
+          loadMore={loadMore}
+          hasMore={hasMore}
+          loader={
+            <div className="loading" key="loader" role="status">
+              Loading…
             </div>
-        </>
-    )
+          }
+        >
+          {data.map(image => (
+            <img
+              key={image.id}
+              // --- FIXED: Pexels uses `src.medium` instead of `urls.small` ---
+              src={image.src.medium} 
+              // --- FIXED: Pexels uses `alt` instead of `alt_description` ---
+              alt={image.alt || 'Pexels photo'} 
+              loading="lazy"
+            />
+          ))}
+        </InfiniteScroll>
+      )}
+
+      {!error && !isLoading && data.length === 0 && searchTerm && (
+        <div className="empty-state">No images found for “{searchTerm}”.</div>
+      )}
+    </div>
+  );
 }
 
-export default SearchBar
+export default SearchBar;
