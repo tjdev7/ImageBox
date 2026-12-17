@@ -12,7 +12,7 @@ An image search engine web app built with React — search and browse high-quali
 
 ## 📖 Overview
 
-ImageBox is a responsive image search engine that lets users discover and browse high-quality photos from Unsplash's vast library. Built with React and styled for a clean, modern experience, it's fully responsive across desktops, tablets, and smartphones.
+ImageBox is a responsive image search engine that lets users discover and browse high-quality photos from Pexels's vast image library. Built with React and styled for a clean, modern experience, it's fully responsive across desktops, tablets, and smartphones.
 
 ![App Screenshot](./public/img/Imagebox_GIF_example.gif)
 
@@ -35,7 +35,7 @@ ImageBox is a responsive image search engine that lets users discover and browse
 | Technology | Purpose |
 |------------|---------|
 | [React 18](https://reactjs.org/) | Frontend UI framework |
-| [Unsplash API](https://unsplash.com/developers) | Image source |
+| [Pexels API](https://www.pexels.com/api/) | Image source |
 | [Axios](https://axios-http.com/) | HTTP client |
 | [Prettier](https://prettier.io/) + [ESLint](https://eslint.org/) | Code formatting & linting |
 | [Cypress](https://www.cypress.io/) + [Jest](https://jestjs.io/) | Testing |
@@ -50,7 +50,7 @@ ImageBox is a responsive image search engine that lets users discover and browse
 
 - **Node.js** (v16 or later)
 - **npm** or **yarn**
-- An **Unsplash API key** — [sign up here](https://unsplash.com/developers)
+- An **Pexels API key** — [sign up here](https://www.pexels.com/api/)
 
 ### Installation
 
@@ -95,7 +95,7 @@ ImageBox is a responsive image search engine that lets users discover and browse
 
 ### Backend Setup
 
-To keep your Unsplash API key secure, this project uses a lightweight Express proxy.
+To keep your Pexels API key secure, this project uses a lightweight Express proxy.
 
 1. **Create `server.js` in the project root:**
 
@@ -112,7 +112,7 @@ To keep your Unsplash API key secure, this project uses a lightweight Express pr
    app.get('/api/search', async (req, res) => {
      const { query, page = 1 } = req.query;
      try {
-       const response = await axios.get('https://api.unsplash.com/search/photos', {
+       const response = await axios.get('https://api.pexels.com/search/photos', {
          params: { query, page, per_page: 20 },
          headers: { Authorization: `Client-ID ${process.env.UNSPLASH_ACCESS_KEY}` }
        });
@@ -129,7 +129,7 @@ To keep your Unsplash API key secure, this project uses a lightweight Express pr
 2. **Add your API key to `.env`:**
 
    ```env
-   UNSPLASH_ACCESS_KEY=your_unsplash_api_key_here
+   PEXELS_SECRET_KEY=your_pexels_api_key_here
    ```
 
 3. **Start the proxy server:**
@@ -213,7 +213,7 @@ This project is licensed under the MIT License — see the [LICENSE](LICENSE) fi
 
 ## 🙏 Acknowledgments
 
-- [Unsplash](https://unsplash.com/) for providing the incredible image API
+- [Pexals](https://pexels.com/) for providing the incredible image API
 - [Create React App](https://create-react-app.dev/) for the bootstrap
 - All open-source libraries that made this project possible
 

@@ -1,6 +1,7 @@
-import React from 'react'
-import './App.css'
-import SearchBar from './components/SearchBar'
+import React from 'react';
+import ErrorBoundary from './components/ErrorBoundary';
+import SearchBar from './components/SearchBar';
+import './App.css';
 
 function App() {
     return (
@@ -9,7 +10,9 @@ function App() {
                 <h1 className="appTitle">ImageBox</h1>
                 <p className="AppSubtitle">Search and browse high-quality images</p>
             </header>
-            <SearchBar />
+                  <ErrorBoundary>
+                <SearchBar />
+            </ErrorBoundary>
         </div>
     )
 }
