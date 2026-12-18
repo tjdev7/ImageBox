@@ -1,13 +1,51 @@
 import axios from 'axios';
 
-// In dev, package.json "proxy" forwards /api/* to localhost:5000.
-// In prod, set REACT_APP_API_URL to your deployed backend URL.
-const API_BASE = process.env.REACT_APP_API_URL || '';
+const WIKIMEDIA_URL = 'https://commons.wikimedia.org/w/api.php';
 
 export async function searchImages(query, page = 1, { signal } = {}) {
-  const { data } = await axios.get(`${API_BASE}/api/search`, {
-    params: { query, page },
+  const perPage = 20;
+  const offset = (page - 1) * perPage;
+
+  const { data } = await axios.get(WIKIMEDIA_URL, {
+    params: {
+      action: 'query',
+      format: 'json',
+      origin: '*', // Required for CORS from the browser
+      generator: 'search',
+      gsrsearch: `${query} filetype:bitmap`,
+      gsrnamespace: 6, // File namespace
+      gsrlimit: perPage,
+      gsroffset: offset,
+      prop: 'imageinfo',
+      iiprop: 'url|mime',
+      iiurlwidth: 400, // Thumbnail width for the grid
+    },
     signal,
+    timeout: 15000,
   });
-  return data; // { photos, total_results, total_pages, page, next_page }
+
+  const pages = data.query?.pages || {};
+  const results = Object.values(pages).filter(
+    p => p.imageinfo?.[0]?.thumburl
+  );
+
+  const photos = results.map(p => {
+    const info = p.imageinfo[0];
+    return {
+      id: p.pageid,
+      src: {
+        medium: info.thumburl || info.url,
+        original: info.url,
+      },
+      alt: p.title.replace('File:', '') || 'Wikimedia image',
+    };
+  });
+
+  const hasMore = Boolean(data.continue);
+
+  return {
+    photos,
+    total_results: photos.length + offset,
+    next_page: hasMore ? page + 1 : null,
+  };
 }
